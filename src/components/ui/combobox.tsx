@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { createPortal } from 'react-dom';
 import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -35,7 +34,7 @@ export function Combobox({
   value,
   onChange,
   placeholder = 'Select an option...',
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = 'Search agent name...',
   emptyText = 'No results found.',
   disabled = false,
   required = false,
@@ -50,14 +49,12 @@ export function Combobox({
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [highlightedIndex, setHighlightedIndex] = React.useState<number>(0);
-  const [coords, setCoords] = React.useState<{ top: number; left: number; width: number; placeAbove: boolean } | null>(
-    null
-  );
+  const [placeAbove, setPlaceAbove] = React.useState(false);
 
+  const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
-  const popoverRef = React.useRef<HTMLDivElement>(null);
 
   // Selected option lookup
   const selectedOption = React.useMemo(() => {
@@ -76,54 +73,39 @@ export function Combobox({
     });
   }, [options, search]);
 
-  // Calculate coordinates when opening
-  const updatePosition = React.useCallback(() => {
+  // Check placement when opening
+  const checkPosition = React.useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
-    const estimatedHeight = 280;
-    const placeAbove = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
-
-    setCoords({
-      top: placeAbove ? rect.top - 6 : rect.bottom + 6,
-      left: rect.left,
-      width: Math.max(rect.width, 240),
-      placeAbove,
-    });
+    setPlaceAbove(spaceBelow < 260 && spaceAbove > spaceBelow);
   }, []);
 
-  // Update position on scroll/resize when open
-  React.useEffect(() => {
-    if (!isOpen) return;
-    updatePosition();
+  const openCombobox = () => {
+    if (disabled) return;
+    checkPosition();
+    setSearch('');
+    setIsOpen(true);
+  };
 
-    const handleScrollResize = () => {
-      updatePosition();
-    };
-
-    window.addEventListener('scroll', handleScrollResize, true);
-    window.addEventListener('resize', handleScrollResize);
-    return () => {
-      window.removeEventListener('scroll', handleScrollResize, true);
-      window.removeEventListener('resize', handleScrollResize);
-    };
-  }, [isOpen, updatePosition]);
+  const closeCombobox = () => {
+    setIsOpen(false);
+    setSearch('');
+  };
 
   // Reset highlight index when filtered results change
   React.useEffect(() => {
     setHighlightedIndex(0);
   }, [filteredOptions]);
 
-  // Auto-focus search input when opening
+  // Focus search input when opening
   React.useEffect(() => {
     if (isOpen) {
-      setSearch('');
-      // Small timeout to allow DOM mounting in portal
-      const t = setTimeout(() => {
+      const timer = setTimeout(() => {
         searchInputRef.current?.focus();
-      }, 30);
-      return () => clearTimeout(t);
+      }, 10);
+      return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
@@ -133,13 +115,9 @@ export function Combobox({
 
     const handleMouseDown = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
-      if (
-        triggerRef.current?.contains(target) ||
-        popoverRef.current?.contains(target)
-      ) {
-        return;
+      if (!containerRef.current?.contains(target)) {
+        closeCombobox();
       }
-      setIsOpen(false);
     };
 
     document.addEventListener('mousedown', handleMouseDown);
@@ -162,7 +140,7 @@ export function Combobox({
 
   const selectOption = (opt: ComboboxOption) => {
     onChange(opt.value);
-    setIsOpen(false);
+    closeCombobox();
     triggerRef.current?.focus();
   };
 
@@ -171,7 +149,7 @@ export function Combobox({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      setIsOpen(true);
+      openCombobox();
     }
   };
 
@@ -191,15 +169,15 @@ export function Combobox({
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      setIsOpen(false);
+      closeCombobox();
       triggerRef.current?.focus();
     } else if (e.key === 'Tab') {
-      setIsOpen(false);
+      closeCombobox();
     }
   };
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div ref={containerRef} className={cn('relative w-full', className)}>
       {/* Hidden input for HTML form validation */}
       {name && (
         <input
@@ -218,8 +196,10 @@ export function Combobox({
         disabled={disabled}
         data-nav-input={dataNavInput}
         onClick={() => {
-          if (!disabled) {
-            setIsOpen((prev) => !prev);
+          if (isOpen) {
+            closeCombobox();
+          } else {
+            openCombobox();
           }
         }}
         onKeyDown={handleTriggerKeyDown}
@@ -268,103 +248,92 @@ export function Combobox({
         </span>
       </button>
 
-      {/* Floating Popover Portal */}
-      {isOpen &&
-        coords &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={popoverRef}
-            style={{
-              position: 'fixed',
-              left: `${coords.left}px`,
-              top: coords.placeAbove ? 'auto' : `${coords.top}px`,
-              bottom: coords.placeAbove ? `${window.innerHeight - coords.top}px` : 'auto',
-              width: `${coords.width}px`,
-              zIndex: 9999,
-            }}
-            className={cn(
-              'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col duration-150 animate-in fade-in-0 zoom-in-95',
-              coords.placeAbove ? 'slide-in-from-bottom-2' : 'slide-in-from-top-2'
+      {/* Dropdown Popover (Rendered inside the DOM hierarchy so Radix Dialog focus trap does not block typing) */}
+      {isOpen && (
+        <div
+          style={{ zIndex: 60 }}
+          className={cn(
+            'absolute left-0 right-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col duration-150 animate-in fade-in-0 zoom-in-95',
+            placeAbove ? 'bottom-full mb-1.5 slide-in-from-bottom-2' : 'top-full mt-1.5 slide-in-from-top-2'
+          )}
+        >
+          {/* Search Input Header */}
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 flex items-center gap-2 shrink-0">
+            <Search className="h-4 w-4 text-slate-400 shrink-0 ml-1.5" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={searchPlaceholder}
+              autoFocus
+              className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden py-1 pr-2"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  searchInputRef.current?.focus();
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
+          </div>
+
+          {/* Options List */}
+          <div
+            ref={listRef}
+            role="listbox"
+            className="max-h-56 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 [scrollbar-width:thin]"
           >
-            {/* Search Input Header */}
-            <div className="p-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 flex items-center gap-2 shrink-0">
-              <Search className="h-4 w-4 text-slate-400 shrink-0 ml-1.5" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={searchPlaceholder}
-                className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden py-1 pr-2"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    searchInputRef.current?.focus();
-                  }}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            {filteredOptions.length === 0 ? (
+              <div className="py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                {emptyText}
+              </div>
+            ) : (
+              filteredOptions.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                const isHighlighted = idx === highlightedIndex;
 
-            {/* Options List */}
-            <div
-              ref={listRef}
-              role="listbox"
-              className="max-h-56 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 [scrollbar-width:thin]"
-            >
-              {filteredOptions.length === 0 ? (
-                <div className="py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                  {emptyText}
-                </div>
-              ) : (
-                filteredOptions.map((opt, idx) => {
-                  const isSelected = opt.value === value;
-                  const isHighlighted = idx === highlightedIndex;
-
-                  return (
-                    <div
-                      key={opt.value}
-                      data-combobox-item
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseEnter={() => setHighlightedIndex(idx)}
-                      onClick={() => selectOption(opt)}
-                      className={cn(
-                        'px-3 py-2.5 rounded-xl text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors select-none',
-                        isSelected
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold'
-                          : isHighlighted
-                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                      )}
-                    >
-                      <div className="flex flex-col min-w-0">
-                        <span className="truncate">{opt.label}</span>
-                        {opt.sublabel && (
-                          <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate font-normal">
-                            {opt.sublabel}
-                          </span>
-                        )}
-                      </div>
-                      {isSelected && (
-                        <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                return (
+                  <div
+                    key={opt.value}
+                    data-combobox-item
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => selectOption(opt)}
+                    className={cn(
+                      'px-3 py-2.5 rounded-xl text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors select-none',
+                      isSelected
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold'
+                        : isHighlighted
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    )}
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <span className="truncate">{opt.label}</span>
+                      {opt.sublabel && (
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate font-normal">
+                          {opt.sublabel}
+                        </span>
                       )}
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </div>,
-          document.body
-        )}
+                    {isSelected && (
+                      <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
