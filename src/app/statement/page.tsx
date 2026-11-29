@@ -173,7 +173,7 @@ function StatementContent() {
     return agents.map((a) => ({
       value: a.id,
       label: a.name,
-      sublabel: a.phone || undefined,
+      keywords: a.phone ? [a.phone] : undefined,
     }));
   }, [agents]);
 
@@ -501,7 +501,7 @@ function StatementContent() {
               value={selectedAgentId}
               onChange={(val) => setSelectedAgentId(val)}
               placeholder="Select an Agent"
-              searchPlaceholder="Search agent name or phone..."
+              searchPlaceholder="Search agent name..."
               emptyText="No agents found"
             />
           </div>

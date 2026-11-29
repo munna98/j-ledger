@@ -147,7 +147,7 @@ function ReceiptsContent() {
     return agents.map((a) => ({
       value: a.id,
       label: a.name,
-      sublabel: a.phone || undefined,
+      keywords: a.phone ? [a.phone] : undefined,
     }));
   }, [agents]);
 
@@ -729,7 +729,7 @@ function ReceiptsContent() {
                   value={agentId}
                   onChange={(val) => setAgentId(val)}
                   placeholder="Select an Agent"
-                  searchPlaceholder="Search agent name or phone..."
+                  searchPlaceholder="Search agent name..."
                   emptyText="No agents found"
                   error={!!formError && !agentId}
                 />

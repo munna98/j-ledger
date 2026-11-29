@@ -177,7 +177,7 @@ function SalesPageContent() {
     return agents.map((a) => ({
       value: a.id,
       label: a.name,
-      sublabel: a.phone || undefined,
+      keywords: a.phone ? [a.phone] : undefined,
     }));
   }, [agents]);
 
@@ -1204,7 +1204,7 @@ function SalesPageContent() {
                     setIsRateManuallyOverridden(false);
                   }}
                   placeholder="Select an Agent"
-                  searchPlaceholder="Search agent name or phone..."
+                  searchPlaceholder="Search agent name..."
                   emptyText="No agents found"
                   error={!!saleFormError && !saleAgentId}
                 />
