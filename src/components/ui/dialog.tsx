@@ -259,6 +259,31 @@ export function DialogContent({
 }) {
   const contentRef = React.useRef<HTMLDivElement>(null);
 
+  // Prevent wheel/trackpad scrolling from spinning values on focused date/number/select inputs
+  React.useEffect(() => {
+    const container = contentRef.current;
+    if (!container) return;
+
+    const handleWheel = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === 'SELECT' ||
+          (active.tagName === 'INPUT' &&
+            ['number', 'date', 'datetime-local', 'time', 'month', 'week'].includes(
+              (active as HTMLInputElement).type?.toLowerCase() || ''
+            )))
+      ) {
+        active.blur();
+      }
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: true });
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const container = contentRef.current;
     if (container) {

@@ -35,6 +35,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { triggerHaptic } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
@@ -171,6 +172,14 @@ function SalesPageContent() {
   const selectedFormAgent = React.useMemo(() => {
     return agents.find((a) => a.id === saleAgentId) || null;
   }, [agents, saleAgentId]);
+
+  const agentComboboxOptions: ComboboxOption[] = React.useMemo(() => {
+    return agents.map((a) => ({
+      value: a.id,
+      label: a.name,
+      sublabel: a.phone || undefined,
+    }));
+  }, [agents]);
 
   const selectedAgentBalance = React.useMemo(() => {
     if (!selectedFormAgent) return 0;
@@ -1187,24 +1196,18 @@ function SalesPageContent() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                   Agent *
                 </label>
-                <select
-                  required
+                <Combobox
+                  options={agentComboboxOptions}
                   value={saleAgentId}
-                  onChange={(e) => {
-                    setSaleAgentId(e.target.value);
+                  onChange={(val) => {
+                    setSaleAgentId(val);
                     setIsRateManuallyOverridden(false);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base sm:text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                >
-                  <option value="" disabled>
-                    Select an Agent
-                  </option>
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Select an Agent"
+                  searchPlaceholder="Search agent name or phone..."
+                  emptyText="No agents found"
+                  error={!!saleFormError && !saleAgentId}
+                />
               </div>
             </div>
 

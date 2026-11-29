@@ -125,6 +125,28 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     setIsMoreSheetOpen(false);
   }, [pathname]);
 
+  // Prevent trackpad / mousewheel scrolling from spinning values on focused inputs (date, number, select)
+  React.useEffect(() => {
+    const handleWheel = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === 'SELECT' ||
+          (active.tagName === 'INPUT' &&
+            ['number', 'date', 'datetime-local', 'time', 'month', 'week'].includes(
+              (active as HTMLInputElement).type?.toLowerCase() || ''
+            )))
+      ) {
+        active.blur();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
+
   React.useEffect(() => {
     const d = new Date();
     setTodayFormatted(

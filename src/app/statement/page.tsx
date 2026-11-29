@@ -27,6 +27,7 @@ import { calculateAgentStatement } from '@/lib/accounting';
 import { Badge } from '@/components/ui/badge';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 
@@ -167,6 +168,14 @@ function StatementContent() {
   const selectedAgent = React.useMemo(() => {
     return agents.find((a) => a.id === selectedAgentId) || null;
   }, [agents, selectedAgentId]);
+
+  const agentComboboxOptions: ComboboxOption[] = React.useMemo(() => {
+    return agents.map((a) => ({
+      value: a.id,
+      label: a.name,
+      sublabel: a.phone || undefined,
+    }));
+  }, [agents]);
 
   const statement = React.useMemo(() => {
     if (!selectedAgent) return null;
@@ -487,17 +496,14 @@ function StatementContent() {
               <User className="h-3.5 w-3.5" />
               Agent Account
             </label>
-            <select
+            <Combobox
+              options={agentComboboxOptions}
               value={selectedAgentId}
-              onChange={(e) => setSelectedAgentId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base sm:text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-            >
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.phone || 'No phone'})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedAgentId(val)}
+              placeholder="Select an Agent"
+              searchPlaceholder="Search agent name or phone..."
+              emptyText="No agents found"
+            />
           </div>
 
           {/* From Date */}
