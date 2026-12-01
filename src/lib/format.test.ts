@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatNumber, formatExpense, formatDate, formatINR } from './format';
+import { formatNumber, formatExpense, formatDate, formatINR, sanitizeDecimalInput } from './format';
 
 describe('Format Utility Functions', () => {
   describe('formatINR', () => {
@@ -37,6 +37,29 @@ describe('Format Utility Functions', () => {
     it('formats dates into dd-mm-yy', () => {
       expect(formatDate('2026-11-26')).toBe('26-11-26');
       expect(formatDate(null)).toBe('—');
+    });
+  });
+
+  describe('sanitizeDecimalInput', () => {
+    it('accepts integers, decimals, trailing dots, leading dots, and empty strings', () => {
+      expect(sanitizeDecimalInput('')).toBe('');
+      expect(sanitizeDecimalInput('45')).toBe('45');
+      expect(sanitizeDecimalInput('45.')).toBe('45.');
+      expect(sanitizeDecimalInput('45.65')).toBe('45.65');
+      expect(sanitizeDecimalInput('.5')).toBe('.5');
+      expect(sanitizeDecimalInput(' 45.65 ')).toBe('45.65');
+    });
+
+    it('normalizes decimal comma to dot', () => {
+      expect(sanitizeDecimalInput('45,')).toBe('45.');
+      expect(sanitizeDecimalInput('45,65')).toBe('45.65');
+    });
+
+    it('rejects non-numeric characters and multiple decimal separators', () => {
+      expect(sanitizeDecimalInput('45.6.5')).toBeNull();
+      expect(sanitizeDecimalInput('45a')).toBeNull();
+      expect(sanitizeDecimalInput('-45')).toBeNull();
+      expect(sanitizeDecimalInput('1,234.56')).toBeNull();
     });
   });
 });

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { Agent, RateCategory, Transaction, Entry, FundEntry } from '@/types';
 import { transactionRepo, agentRepo, rateCategoryRepo, entryRepo, fundRepo } from '@/lib/repo';
-import { formatNumber, formatDate } from '@/lib/format';
+import { formatNumber, formatDate, sanitizeDecimalInput } from '@/lib/format';
 import { calculateAgentBalance, resolveRate, round2, computeSaleProfit } from '@/lib/accounting';
 import {
   DATE_FILTER_PRESETS,
@@ -1245,14 +1245,15 @@ function SalesPageContent() {
                   Quantity *
                 </label>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  step="any"
-                  min="0.001"
                   required
                   value={saleQty}
                   onChange={(e) => {
-                    setSaleQty(e.target.value);
+                    const sanitized = sanitizeDecimalInput(e.target.value);
+                    if (sanitized !== null) {
+                      setSaleQty(sanitized);
+                    }
                   }}
                   placeholder="e.g. 125.85"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base sm:text-sm font-mono focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -1279,15 +1280,16 @@ function SalesPageContent() {
                   )}
                 </div>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  step="any"
-                  min="0.01"
                   required
                   value={saleRate}
                   onChange={(e) => {
-                    setSaleRate(e.target.value);
-                    setIsRateManuallyOverridden(true);
+                    const sanitized = sanitizeDecimalInput(e.target.value);
+                    if (sanitized !== null) {
+                      setSaleRate(sanitized);
+                      setIsRateManuallyOverridden(true);
+                    }
                   }}
                   placeholder="381.50"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base sm:text-sm font-mono text-right focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -1438,17 +1440,17 @@ function SalesPageContent() {
                     Cancelled Qty *
                   </label>
                   <input
-                    type="number"
-                    step="any"
-                    min="0.001"
-                    max={round2(cancelTargetSale.sale_details.qty - getTotalCancelledQty(cancelTargetSale.id))}
+                    type="text"
                     required
                     readOnly={cancelType === 'full'}
                     inputMode="decimal"
                     value={cancelQty}
-                    onChange={(e) =>
-                      setCancelQty(e.target.value)
-                    }
+                    onChange={(e) => {
+                      const sanitized = sanitizeDecimalInput(e.target.value);
+                      if (sanitized !== null) {
+                        setCancelQty(sanitized);
+                      }
+                    }}
                     className={`w-full px-3.5 py-2.5 rounded-xl border text-base sm:text-sm font-mono ${
                       cancelType === 'full'
                         ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
@@ -1550,15 +1552,16 @@ function SalesPageContent() {
                     Cancelled Qty *
                   </label>
                   <input
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    step="any"
-                    min="0.001"
                     required
                     value={editCancelQty}
-                    onChange={(e) =>
-                      setEditCancelQty(e.target.value)
-                    }
+                    onChange={(e) => {
+                      const sanitized = sanitizeDecimalInput(e.target.value);
+                      if (sanitized !== null) {
+                        setEditCancelQty(sanitized);
+                      }
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base sm:text-sm font-mono"
                   />
                 </div>

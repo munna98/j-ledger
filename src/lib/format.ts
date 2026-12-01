@@ -63,3 +63,16 @@ export function formatDate(dateStr: string | null | undefined): string {
   const yy = String(d.getFullYear()).slice(-2);
   return `${dd}-${mm}-${yy}`;
 }
+
+/**
+ * Sanitizes a user-typed decimal input string (normalizing comma to dot).
+ * Returns the sanitized string if it represents an empty or partial/complete
+ * non-negative decimal number, or null if the input contains invalid characters.
+ */
+export function sanitizeDecimalInput(raw: string): string | null {
+  const normalized = raw.trim().replace(',', '.');
+  if (normalized === '' || /^\d*\.?\d*$/.test(normalized)) {
+    return normalized;
+  }
+  return null;
+}
