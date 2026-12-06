@@ -115,6 +115,7 @@ function StatementContent() {
   const [toDate, setToDate] = React.useState<string>('');
   const [activePreset, setActivePreset] = React.useState<'month' | 'last2' | 'last7' | 'last30' | 'all' | 'custom'>('month');
   const [loading, setLoading] = React.useState<boolean>(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isSharingWhatsApp, setIsSharingWhatsApp] = React.useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = React.useState<boolean>(false);
   const statementCardRef = React.useRef<HTMLDivElement>(null);
@@ -134,26 +135,38 @@ function StatementContent() {
   const loadData = React.useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
+
       const [allAgents, allEntries, allTransactions] = await Promise.all([
-        agentRepo.getAll(),
-        entryRepo.getAll(),
-        transactionRepo.getAll(),
+        agentRepo.getAll().catch((error) => {
+          throw new Error(`Failed to load agents: ${error instanceof Error ? error.message : String(error)}`);
+        }),
+        entryRepo.getAll().catch((error) => {
+          throw new Error(`Failed to load ledger entries: ${error instanceof Error ? error.message : String(error)}`);
+        }),
+        transactionRepo.getAll().catch((error) => {
+          throw new Error(`Failed to load transactions: ${error instanceof Error ? error.message : String(error)}`);
+        }),
       ]);
+
       setAgents(allAgents);
       setEntries(allEntries);
       setTransactions(allTransactions);
 
-      if (allAgents.length > 0) {
-        const targetId = queryAgentId || selectedAgentId;
-        const exists = allAgents.some((a) => a.id === targetId);
-        setSelectedAgentId(exists ? targetId : allAgents[0].id);
-      }
-    } catch (err: any) {
-      console.error(err);
+      setSelectedAgentId((currentId) => {
+        const targetId = queryAgentId || currentId;
+        return allAgents.some((agent) => agent.id === targetId)
+          ? targetId
+          : allAgents[0]?.id || '';
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('Failed to load account statement data:', err);
+      setLoadError(message || 'An unexpected error occurred while loading the statement.');
     } finally {
       setLoading(false);
     }
-  }, [queryAgentId, selectedAgentId]);
+  }, [queryAgentId]);
 
   React.useEffect(() => {
     if (queryAgentId) {
@@ -610,6 +623,22 @@ function StatementContent() {
         <div className="text-center py-20 bg-white dark:bg-[#0e1422] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 text-slate-500">
           <div className="animate-spin h-6 w-6 border-2 border-indigo-500 border-t-transparent rounded-full mx-auto mb-3" />
           <p className="text-sm font-medium">Loading ledger statement...</p>
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="text-center py-16 bg-white dark:bg-[#0e1422] rounded-2xl border border-rose-200 dark:border-rose-900/60 p-8 shadow-2xs"
+        >
+          <FileText className="h-10 w-10 text-rose-500 mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+            Could not load ledger statement
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-xl mx-auto break-words">
+            {loadError}
+          </p>
+          <Button onClick={() => void loadData()} className="mt-5" disabled={loading}>
+            Try Again
+          </Button>
         </div>
       ) : !selectedAgent || !statement ? (
         <div className="text-center py-16 bg-white dark:bg-[#0e1422] rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-8 shadow-2xs">
