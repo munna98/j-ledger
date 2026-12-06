@@ -7,11 +7,35 @@ const TABLE = 'jledger_entries';
 export class SupabaseEntryRepo implements IEntryRepo {
   async getAll(): Promise<Entry[]> {
     const supabase = getSupabase();
-    const { data, error } = await supabase.from(TABLE).select('*').order('date', { ascending: false });
-    if (error) {
-      throw new Error(`Failed to fetch entries: ${error.message}`);
+    const PAGE_SIZE = 1000;
+
+    const allEntries: Entry[] = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from(TABLE)
+        .select('*')
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (error) {
+        throw new Error(`Failed to fetch entries: ${error.message}`);
+      }
+
+      const page = (data || []).map(this.normalizeEntry);
+      allEntries.push(...page);
+
+      if (page.length < PAGE_SIZE) {
+        break;
+      }
+
+      from += PAGE_SIZE;
     }
-    return (data || []).map(this.normalizeEntry);
+
+    return allEntries;
   }
 
   async getByAccountId(accountId: string): Promise<Entry[]> {
