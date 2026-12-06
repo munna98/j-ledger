@@ -86,15 +86,15 @@ function AgentsContent() {
       setAgents(allAgents);
       setCategories(allCats);
       setEntries(allEntries);
-      if (allCats.length > 0 && !categoryId) {
-        setCategoryId(allCats[0].id);
+      if (allCats.length > 0) {
+        setCategoryId((currentId) => currentId || allCats[0].id);
       }
     } catch (err: any) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [categoryId]);
+  }, []);
 
   React.useEffect(() => {
     loadData();
